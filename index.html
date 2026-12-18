@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificador de vazamentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#f4fafc;--card:#fff;--ink:#06222e;--mute:#4b6470;--line:#d3e5ec;--hot:#e0115f;--hotbg:#ffe4ee;--ok:#0a7a4c;--okbg:#e0f5ea;--warn:#8a5200;--warnbg:#fff0d6;--head:#06222e;--ice:#dff1f7}
+@media (prefers-color-scheme:dark){:root{--bg:#04161e;--card:#0a2733;--ink:#e3f2f7;--mute:#93b1bd;--line:#1c4252;--hot:#ff5c93;--hotbg:#3b0f22;--ok:#4fd39b;--okbg:#0b3222;--warn:#ffc266;--warnbg:#38290b;--head:#020e14}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,5vw,56px) max(5vw,16px)}
+.wrap{max-width:920px;margin:0 auto}
+header{background:var(--head);color:var(--ice)}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:10px 0 22px;max-width:60ch;color:#b9d8e3}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:var(--ice);border:1px solid #2c5566;border-radius:999px;padding:10px 18px;font:600 15px Inter,system-ui,sans-serif;min-height:44px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--ice);color:var(--head);border-color:var(--ice)}
+form{display:none;gap:10px;margin-top:16px;flex-wrap:wrap}
+form.on{display:flex}
+input{flex:1 1 260px;font:16px Inter,system-ui,sans-serif;padding:14px 16px;border-radius:12px;border:2px solid #2c5566;background:#0d3242;color:#fff;min-height:52px}
+input::placeholder{color:#86a9b6}
+input:focus,button:focus-visible{outline:3px solid #ff5c93;outline-offset:2px}
+form button{flex:0 0 auto;background:#ff2e7e;color:#fff;border:0;border-radius:12px;padding:0 26px;font:700 17px "Space Grotesk",Inter,sans-serif;min-height:52px;cursor:pointer}
+form button:disabled{opacity:.6;cursor:wait}
+.dica{font-size:14px;color:#86a9b6;margin:12px 0 0;width:100%}
+main .wrap>*+*{margin-top:18px}
+.vazio{color:var(--mute)}
+.res{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,26px)}
+.topo{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}
+.big{font:700 clamp(44px,9vw,72px)/1 "Space Grotesk",Inter,sans-serif}
+.big.ruim{color:var(--hot)}.big.bom{color:var(--ok)}
+.sub{color:var(--mute)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:600;background:var(--warnbg);color:var(--warn)}
+.pill.ruim{background:var(--hotbg);color:var(--hot)}.pill.bom{background:var(--okbg);color:var(--ok)}
+ul.flags{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+ul.flags li{display:flex;gap:10px;align-items:flex-start}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:7px;background:var(--ok)}
+.dot.ruim{background:var(--hot)}.dot.medio{background:var(--warn)}
+details{margin-top:4px}
+summary{cursor:pointer;color:var(--mute);font-size:14px}
+.nomes{font-size:14px;color:var(--mute)}
+ol.passos{margin:10px 0 0;padding-left:22px}
+ol.passos li+li{margin-top:6px}
+.lista{display:grid;gap:12px}
+.vaz{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.vaz h3{font-size:20px}
+.meta{color:var(--mute);font-size:14px;margin:4px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:3px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.chip.ruim{background:var(--hotbg);color:var(--hot);border-color:transparent;font-weight:600}
+.alerta{margin:10px 0 0;font-size:15px}
+.alerta.ruim{color:var(--hot)}.alerta.medio{color:var(--warn)}
+.desc{font-size:14px;color:var(--mute);margin:6px 0 0}
+.fonte{font-size:13px;color:var(--mute);margin:16px 0 4px}
+.erro{background:var(--hotbg);color:var(--hot);border-radius:12px;padding:14px 16px;font-weight:600}
+footer{color:var(--mute);font-size:14px}
+footer p{max-width:70ch}
+@media (prefers-reduced-motion:no-preference){.res,.vaz{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>Verificador de vazamentos</h1>
+  <p>Descubra se um e-mail, uma senha ou uma empresa aparece em vazamentos de dados conhecidos. Grátis, direto do seu navegador.</p>
+  <nav role="tablist">
+   <button type="button" role="tab" data-aba="email" aria-selected="true">E-mail</button>
+   <button type="button" role="tab" data-aba="senha" aria-selected="false">Senha</button>
+   <button type="button" role="tab" data-aba="empresa" aria-selected="false">Empresa</button>
+  </nav>
+  <form id="f-email" class="on" autocomplete="on">
+   <input id="i-email" type="email" inputmode="email" placeholder="seuemail@gmail.com" aria-label="E-mail" required>
+   <button type="submit">Verificar</button>
+   <p class="dica">Use só com seus e-mails ou de quem autorizou: consultar dados de outras pessoas sem permissão pode violar a LGPD.</p>
+  </form>
+  <form id="f-senha" autocomplete="off">
+   <input id="i-senha" type="password" placeholder="Digite uma senha que você usa" aria-label="Senha" required>
+   <button type="submit">Verificar</button>
+   <p class="dica">A senha não sai do seu aparelho: só os 5 primeiros caracteres de um código (hash SHA-1) dela são enviados.</p>
+  </form>
+  <form id="f-empresa" autocomplete="on">
+   <input id="i-empresa" type="text" placeholder="Site ou nome, ex.: canva.com" aria-label="Empresa" required>
+   <button type="submit">Pesquisar</button>
+   <p class="dica">Mostra todos os vazamentos registrados de um site ou empresa.</p>
+  </form>
+ </div>
+</header>
+<main class="band"><div class="wrap" id="saida"><p class="vazio">Digite um e-mail acima e toque em Verificar.</p></div></main>
+<footer class="band"><div class="wrap">
+ <p>Fontes: XposedOrNot (vazamentos por e-mail), Pwned Passwords e Have I Been Pwned (senhas e catálogo de empresas). "Nenhum vazamento" não garante 100%: as bases só têm vazamentos que se tornaram públicos. Nenhuma fonte séria mostra a senha ou o número do cartão: elas dizem que esses dados estavam no vazamento.</p>
+</div></footer>
+<script>
+{
+const XON = "https://api.xposedornot.com/v1", HIBP = "https://haveibeenpwned.com/api/v3", PWN = "https://api.pwnedpasswords.com/range/";
+const $ = s => document.querySelector(s), out = $("#saida");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = n => { const x = Number(n); return n !== "" && n != null && isFinite(x) ? x.toLocaleString("pt-BR") : String(n ?? "?"); };
+const texto = s => new DOMParser().parseFromString(String(s || ""), "text/html").body.textContent.trim();
+
+const T = {"email addresses":"E-mails","passwords":"Senhas","historical passwords":"Senhas antigas","password hints":"Dicas de senha","usernames":"Nomes de usuário","names":"Nomes","phone numbers":"Telefones","physical addresses":"Endereços","dates of birth":"Datas de nascimento","years of birth":"Ano de nascimento","ages":"Idades","genders":"Gênero","ip addresses":"Endereços IP","geographic locations":"Localização","gps coordinates":"Coordenadas GPS","credit cards":"Cartões de crédito","credit card info":"Dados de cartão de crédito","credit card details":"Dados de cartão de crédito","partial credit card data":"Dados parciais de cartão","credit card cvv":"CVV do cartão","bank account numbers":"Contas bancárias","account balances":"Saldos de conta","financial transactions":"Transações financeiras","purchases":"Compras","income levels":"Faixa de renda","social security numbers":"Nº de documento pessoal (tipo CPF)","government issued ids":"Documentos de identidade","government ids":"Documentos de identidade","partial government issued ids":"Documentos de identidade (parcial)","passport numbers":"Passaportes","security questions and answers":"Perguntas de segurança","mothers maiden names":"Nome da mãe","auth tokens":"Tokens de acesso","encrypted keys":"Chaves criptografadas","private messages":"Mensagens privadas","chat logs":"Conversas","email messages":"Mensagens de e-mail","social media profiles":"Perfis de redes sociais","job titles":"Cargos","titles":"Cargos","employers":"Empregadores","occupations":"Profissões","education levels":"Escolaridade","marital statuses":"Estado civil","spoken languages":"Idiomas","languages":"Idiomas","time zones":"Fuso horário","website activity":"Atividade no site","device information":"Dados do aparelho","browser user agent details":"Navegador usado","browser user agents":"Navegador usado","profile photos":"Fotos de perfil","photos":"Fotos","avatars":"Avatares","salutations":"Pronome de tratamento","nationalities":"Nacionalidade","vehicle details":"Dados de veículo","licence plates":"Placas de veículo","vehicle registration numbers":"Placas de veículo","physical attributes":"Características físicas","personal health data":"Dados de saúde","medical conditions":"Condições médicas","sexual orientations":"Orientação sexual","religions":"Religião","political views":"Opinião política","races":"Raça/etnia","ethnicities":"Raça/etnia","homepage urls":"Sites pessoais","instant messenger identities":"Contas de mensageiro","support tickets":"Chamados de suporte"};
+const tr = t => T[t.trim().toLowerCase()] || t.trim();
+const tipos = s => [...new Set((Array.isArray(s) ? s : String(s || "").split(";")).flatMap(p => String(p).split(",")).map(x => x.trim()).filter(Boolean))];
+const RE = {
+  cartao: /credit card|card (info|details|cvv|number)|payment card|cvv/i,
+  banco: /bank|account balance|financial transaction|iban/i,
+  doc: /social security|government|passport|national id|tax (id|number)|driver.?s? licen|\bcpf\b/i,
+  senha: /^(historical )?passwords?$|^passwords history$/i,
+  contato: /phone|physical address|dates? of birth/i
+};
+const grave = t => RE.cartao.test(t) || RE.banco.test(t) || RE.doc.test(t) || RE.senha.test(t);
+const RISCO = {
+  plaintext: ["ruim", "Senha em texto puro: quem tem o arquivo vazado lê a senha direto."],
+  easytocrack: ["ruim", "Senha com hash fraco: dá pra descobrir a maioria com programas de quebra. Trate como exposta."],
+  hardtocrack: ["medio", "Senha com hash forte: difícil de quebrar, mas senhas simples ou comuns ainda podem ser descobertas."]
+};
+const chips = ts => `<div class="chips">${ts.map(t => `<span class="chip${grave(t) ? " ruim" : ""}">${esc(tr(t))}</span>`).join("")}</div>`;
+
+async function get(url, headers) {
+  let r;
+  try { r = await fetch(url, { headers }); }
+  catch (e) { throw new Error(`Não consegui conectar a ${new URL(url).host}. Confira a internet. Se abriu este arquivo dentro de outro app, abra no navegador (Chrome, Edge, Firefox ou Safari).`); }
+  if (r.status === 429) throw new Error("Limite gratuito de consultas atingido (a base de e-mails aceita 25 por hora e 100 por dia). Tente mais tarde.");
+  return r;
+}
+
+/* ---------- e-mail ---------- */
+async function email(e) {
+  if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(e)) throw new Error("Isso não parece um e-mail.");
+  const r = await get(`${XON}/breach-analytics?email=${encodeURIComponent(e)}`);
+  if (r.status === 404) throw new Error("A base recusou esse e-mail (formato inválido) ou teve um erro. Tente de novo em instantes.");
+  if (!r.ok) throw new Error(`A base respondeu com erro ${r.status}.`);
+  const d = await r.json();
+  const eb = d.ExposedBreaches || {}, vistos = new Set(), lista = [];
+  for (const b of [...(eb.breaches_details || []), ...(eb.sensitive_breaches_details || [])]) {
+    const k = [b.breach, b.domain, b.xposed_date].join("|");
+    if (!vistos.has(k)) { vistos.add(k); lista.push(b); }
+  }
+  const colas = (d.PastesSummary || {}).cnt || 0;
+  if (!lista.length) {
+    out.innerHTML = `<section class="res"><div class="topo"><span class="big bom">0</span><div><h2>Nenhum vazamento encontrado</h2><div class="sub">${esc(e)}</div></div></div>
+      <p>Isso não garante 100%: a base só cobre vazamentos que se tornaram públicos, e o dono do e-mail pode ter ocultado os resultados. Teste também as suas senhas na aba Senha.</p>
+      ${colas ? `<p class="alerta medio">Mas o e-mail apareceu em ${num(colas)} texto(s) publicado(s) na internet (pastes).</p>` : ""}</section>`;
+    return;
+  }
+  lista.sort((a, b) => (parseInt(b.xposed_date) || 0) - (parseInt(a.xposed_date) || 0));
+  const risco = ((d.BreachMetrics || {}).risk || [{}])[0] || {};
+  const rot = { low: ["Baixo", "bom"], medium: ["Médio", ""], high: ["Alto", "ruim"], critical: ["Crítico", "ruim"] }[String(risco.risk_label || "").toLowerCase()] || [risco.risk_label || "?", ""];
+  const g = { senha: [], clara: [], cartao: [], banco: [], doc: [], contato: [] };
+  const itens = lista.map(b => {
+    const ts = tipos(b.xposed_data), rs = String(b.password_risk || "").toLowerCase(), nome = b.breach || "?";
+    const temSenha = ts.some(t => RE.senha.test(t)) || rs in RISCO;
+    if (temSenha) g.senha.push(nome);
+    if (rs === "plaintext" || rs === "easytocrack") g.clara.push(nome);
+    const cart = ts.some(t => RE.cartao.test(t));
+    if (cart) g.cartao.push(nome);
+    if (ts.some(t => RE.banco.test(t))) g.banco.push(nome);
+    if (ts.some(t => RE.doc.test(t))) g.doc.push(nome);
+    if (ts.some(t => RE.contato.test(t))) g.contato.push(nome);
+    const [cls, msg] = RISCO[rs] || ["medio", "Senha vazada; a forma como estava guardada não foi informada."];
+    const meta = [b.xposed_date || "ano ?", b.domain, b.xposed_records ? `${num(b.xposed_records)} contas` : "", b.industry ? `setor: ${b.industry}` : "", String(b.verified).toLowerCase() === "yes" ? "" : "não verificado"].filter(Boolean);
+    return `<article class="vaz"><h3>${esc(nome)}</h3><div class="meta">${meta.map(esc).join(" · ")}</div>${chips(ts)}
+      ${temSenha ? `<p class="alerta ${cls}">${esc(msg)}</p>` : ""}
+      ${cart ? `<p class="alerta ruim">Dados de cartão estavam neste vazamento.</p>` : ""}
+      ${b.details ? `<details><summary>O que aconteceu</summary><p class="desc">${esc(texto(b.details))}</p></details>` : ""}</article>`;
+  });
+  const flag = (rotulo, nomes, cor = "ruim") => `<li><span class="dot${nomes.length ? " " + cor : ""}"></span><div>${nomes.length ? `<strong>${esc(rotulo)}: ${nomes.length}</strong>` : `${esc(rotulo)}: nenhum`}
+      ${nomes.length ? `<details><summary>ver quais</summary><div class="nomes">${nomes.map(esc).join(", ")}</div></details>` : ""}</div></li>`;
+  const passos = [];
+  if (g.senha.length) passos.push("Troque a senha desses sites e de <strong>qualquer outro</strong> onde você usou a mesma senha. É assim que invadem contas: testando a senha vazada em outros sites.", "Teste as senhas que você usa na aba <strong>Senha</strong>.");
+  passos.push("Ative a verificação em duas etapas, principalmente no e-mail, no banco e nas redes sociais.");
+  if (g.cartao.length || g.banco.length) passos.push("Houve dado de cartão ou banco: confira a fatura e, se o cartão ainda for o mesmo, peça um novo ao banco.");
+  if (g.doc.length) passos.push("Houve documento pessoal: fique atento a golpes e acompanhe o uso do seu CPF (por exemplo, no Registrato do Banco Central).");
+  if (g.contato.length) passos.push("Telefone e endereço vazados alimentam golpes: desconfie de mensagens que já sabem seus dados.");
+  out.innerHTML = `<section class="res"><div class="topo"><span class="big ruim">${lista.length}</span><div><h2>vazamento${lista.length > 1 ? "s" : ""} com este e-mail</h2><div class="sub">${esc(e)} · risco <span class="pill ${rot[1]}">${esc(rot[0])}</span> <span class="sub">(${esc(risco.risk_score ?? "?")}/100, cálculo da XposedOrNot)</span></div></div></div>
+    <ul class="flags">${flag("Senhas expostas", g.senha)}${g.clara.length ? flag("Senhas legíveis ou fáceis de quebrar", g.clara) : ""}${flag("Dados de cartão", g.cartao)}${flag("Dados bancários ou financeiros", g.banco)}${flag("Documentos pessoais", g.doc)}${flag("Telefone, endereço ou nascimento", g.contato, "medio")}
+    ${colas ? `<li><span class="dot medio"></span><div><strong>Publicado em ${num(colas)} texto(s) na internet (pastes)</strong></div></li>` : ""}</ul></section>
+    <section class="res"><h2>O que fazer</h2><ol class="passos">${passos.map(p => `<li>${p}</li>`).join("")}</ol></section>
+    <h2>Vazamentos, do mais recente ao mais antigo</h2><div class="lista">${itens.join("")}</div>`;
+}
+
+/* ---------- senha (k-anonimato) ---------- */
+const rol = (x, n) => (x << n) | (x >>> (32 - n));
+function sha1js(str) {
+  const b = new TextEncoder().encode(str), l = b.length, n = (((l + 8) >> 6) + 1) * 16, w = new Array(n).fill(0), W = new Array(80);
+  for (let i = 0; i < l; i++) w[i >> 2] |= b[i] << (24 - (i % 4) * 8);
+  w[l >> 2] |= 0x80 << (24 - (l % 4) * 8);
+  w[n - 1] = l * 8;
+  let h = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
+  for (let i = 0; i < n; i += 16) {
+    for (let t = 0; t < 80; t++) W[t] = t < 16 ? w[i + t] | 0 : rol(W[t - 3] ^ W[t - 8] ^ W[t - 14] ^ W[t - 16], 1);
+    let [a, bb, c, d, e] = h;
+    for (let t = 0; t < 80; t++) {
+      const f = t < 20 ? (bb & c) | (~bb & d) : t < 40 ? bb ^ c ^ d : t < 60 ? (bb & c) | (bb & d) | (c & d) : bb ^ c ^ d;
+      const k = t < 20 ? 0x5A827999 : t < 40 ? 0x6ED9EBA1 : t < 60 ? 0x8F1BBCDC : 0xCA62C1D6;
+      const tmp = (rol(a, 5) + f + e + k + W[t]) | 0;
+      e = d; d = c; c = rol(bb, 30); bb = a; a = tmp;
+    }
+    h = [h[0] + a | 0, h[1] + bb | 0, h[2] + c | 0, h[3] + d | 0, h[4] + e | 0];
+  }
+  return h.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("").toUpperCase();
+}
+async function sha1(s) {
+  if (globalThis.crypto && crypto.subtle) {
+    try {
+      const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(s));
+      return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join("").toUpperCase();
+    } catch (e) {}
+  }
+  return sha1js(s);
+}
+async function senha(s) {
+  const h = await sha1(s), pre = h.slice(0, 5), suf = h.slice(5);
+  const r = await get(PWN + pre, { "Add-Padding": "true" });
+  if (!r.ok) throw new Error(`O serviço de senhas respondeu com erro ${r.status}.`);
+  let vezes = 0;
+  for (const linha of (await r.text()).split(/\r?\n/)) {
+    const [x, c] = linha.split(":");
+    if (x && x.trim().toUpperCase() === suf) { vezes = parseInt(c) || 0; break; }
+  }
+  out.innerHTML = vezes
+    ? `<section class="res"><div class="topo"><span class="big ruim">${num(vezes)}</span><div><h2>vez${vezes > 1 ? "es" : ""} em vazamentos: essa senha VAZOU</h2></div></div>
+       <p>Ela está nas listas que criminosos usam para tentar entrar em contas. Pare de usá-la em todos os sites e troque por uma senha longa e diferente em cada lugar.</p></section>`
+    : `<section class="res"><div class="topo"><span class="big bom">0</span><div><h2>Não encontrada em vazamentos conhecidos</h2></div></div>
+       <p>Isso não quer dizer que ela é forte. Use senhas longas e diferentes em cada site; um gerenciador de senhas ajuda.</p></section>`;
+}
+
+/* ---------- empresa ---------- */
+const dominio = t => { t = t.trim().toLowerCase(); if (t.includes("://")) { try { t = new URL(t).hostname; } catch (e) {} } t = t.split("/")[0].split(":")[0]; return t.startsWith("www.") ? t.slice(4) : t; };
+async function empresa(termo) {
+  const ehDom = termo.includes("."), alvo = ehDom ? dominio(termo) : termo.trim().toLowerCase();
+  const avisos = [];
+  const [hibp, xon] = await Promise.all([
+    (async () => {
+      try {
+        const r = await get(ehDom ? `${HIBP}/breaches?domain=${encodeURIComponent(alvo)}` : `${HIBP}/breaches`);
+        if (!r.ok) throw new Error(`Have I Been Pwned respondeu com erro ${r.status}.`);
+        const d = await r.json();
+        return ehDom ? d : d.filter(b => [b.Name, b.Title, b.Domain].join(" ").toLowerCase().includes(alvo));
+      } catch (e) { avisos.push(e.message); return []; }
+    })(),
+    (async () => {
+      try {
+        const r = await get(`${XON}/breaches` + (ehDom ? `?domain=${encodeURIComponent(alvo)}` : ""));
+        if (r.status === 400) throw new Error("XposedOrNot: domínio inválido.");
+        if (!r.ok) throw new Error(`XposedOrNot respondeu com erro ${r.status}.`);
+        const d = (await r.json()).exposedBreaches || [];
+        return ehDom ? d : d.filter(b => [b.breachID, b.domain].join(" ").toLowerCase().includes(alvo));
+      } catch (e) { avisos.push(e.message); return []; }
+    })()
+  ]);
+  const av = avisos.map(a => `<p class="erro">${esc(a)}</p>`).join("");
+  if (!hibp.length && !xon.length) {
+    out.innerHTML = av + `<section class="res"><div class="topo"><span class="big bom">0</span><div><h2>Nenhum vazamento registrado</h2><div class="sub">${esc(termo)}</div></div></div>${ehDom ? "" : "<p>Dica: tente pelo site, por exemplo empresa.com.br</p>"}</section>`;
+    return;
+  }
+  const hItens = hibp.sort((a, b) => String(b.BreachDate).localeCompare(String(a.BreachDate))).map(b => {
+    const ts = b.DataClasses || [], marcas = [];
+    if (!b.IsVerified) marcas.push("não verificado");
+    if (b.IsFabricated) marcas.push("provavelmente falso");
+    if (b.IsSpamList) marcas.push("lista de spam");
+    if (b.IsStealerLog) marcas.push("logs de vírus ladrão de senhas");
+    if (b.IsMalware) marcas.push("malware");
+    if (b.IsSensitive) marcas.push("sensível");
+    return `<article class="vaz"><h3>${esc(b.Title || b.Name)}</h3><div class="meta">${[`vazou em ${b.BreachDate || "?"}`, b.Domain || "sem site", `${num(b.PwnCount)} contas`, ...marcas].map(esc).join(" · ")}</div>${chips(ts)}
+      ${ts.some(t => RE.cartao.test(t)) ? `<p class="alerta ruim">Dados de cartão estavam neste vazamento.</p>` : ""}
+      ${b.Description ? `<details><summary>O que aconteceu</summary><p class="desc">${esc(texto(b.Description))}</p></details>` : ""}</article>`;
+  });
+  const xItens = xon.sort((a, b) => String(b.breachedDate).localeCompare(String(a.breachedDate))).map(b => {
+    const ts = tipos(b.exposedData), rs = String(b.passwordRisk || "").toLowerCase();
+    return `<article class="vaz"><h3>${esc(b.breachID)}</h3><div class="meta">${[`vazou em ${String(b.breachedDate || "?").slice(0, 10)}`, b.domain || "sem site", `${num(b.exposedRecords)} contas`, b.industry ? `setor: ${b.industry}` : ""].filter(Boolean).map(esc).join(" · ")}</div>${chips(ts)}
+      ${RISCO[rs] ? `<p class="alerta ${RISCO[rs][0]}">${esc(RISCO[rs][1])}</p>` : ""}
+      ${ts.some(t => RE.cartao.test(t)) ? `<p class="alerta ruim">Dados de cartão estavam neste vazamento.</p>` : ""}
+      ${b.exposureDescription ? `<details><summary>O que aconteceu</summary><p class="desc">${esc(b.exposureDescription)}</p></details>` : ""}</article>`;
+  });
+  out.innerHTML = av + `<section class="res"><div class="topo"><span class="big ruim">${Math.max(hibp.length, xon.length)}</span><div><h2>vazamento(s) registrado(s)</h2><div class="sub">${esc(termo)} · as duas bases podem listar o mesmo vazamento</div></div></div></section>`
+    + (hItens.length ? `<p class="fonte">Fonte: Have I Been Pwned (${hItens.length})</p><div class="lista">${hItens.join("")}</div>` : "")
+    + (xItens.length ? `<p class="fonte">Fonte: XposedOrNot (${xItens.length})</p><div class="lista">${xItens.join("")}</div>` : "");
+}
+
+/* ---------- abas e formulários ---------- */
+const abas = document.querySelectorAll("nav button");
+const MSG = { email: "Digite um e-mail acima e toque em Verificar.", senha: "Digite uma senha acima e toque em Verificar.", empresa: "Digite um site ou nome de empresa acima e toque em Pesquisar." };
+abas.forEach(b => b.addEventListener("click", () => {
+  abas.forEach(x => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll("form").forEach(f => f.classList.toggle("on", f.id === "f-" + b.dataset.aba));
+  out.innerHTML = `<p class="vazio">${MSG[b.dataset.aba]}</p>`;
+  $("#i-" + b.dataset.aba).focus();
+}));
+const ligar = (id, fn, limpar) => $("#f-" + id).addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const inp = $("#i-" + id), bt = ev.target.querySelector("button"), rot = bt.textContent, v = inp.value.trim();
+  if (!v) return;
+  bt.disabled = true; bt.textContent = "Consultando…";
+  out.innerHTML = `<p class="vazio">Consultando as bases de vazamentos…</p>`;
+  try { await fn(id === "senha" ? inp.value : v); }
+  catch (e) { out.innerHTML = `<p class="erro">${esc(e.message)}</p>`; }
+  finally { bt.disabled = false; bt.textContent = rot; if (limpar) inp.value = ""; }
+});
+ligar("email", email); ligar("senha", senha, true); ligar("empresa", empresa);
+}
+</script>
+</body>
+</html>
